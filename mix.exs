@@ -34,7 +34,7 @@ defmodule KinoAsh.MixProject do
       # exact tree the bundle was vendored and verified against — bump
       # deliberately, re-vendoring assets/vendor when you do.
       {:ash_a2ui,
-       github: "lukegalea/ash_a2ui", ref: "a3c1763b95b39830cba6b7d23ec8b69cdb5828e7"},
+       github: "lukegalea/ash_a2ui", ref: "4a56658646cb527122693f02974b8b87921e863f"},
       # The policy-guarded test fixture verifies its policies at compile
       # time, which needs a SAT solver; pure-Elixir, test-only.
       {:simple_sat, "~> 0.1", only: :test}

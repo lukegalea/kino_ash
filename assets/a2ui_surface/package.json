@@ -8,11 +8,17 @@
     "build": "esbuild main.js --bundle --format=esm --outfile=../../lib/assets/a2ui_surface/build/main.js --log-level=info"
   },
   "dependencies": {
-    "@a2ui/lit": "^0.11.0",
-    "@a2ui/web_core": "^0.11.0",
-    "lit": "^3.3.3"
+    "@a2ui/lit": "file:vendor/a2ui/a2ui-lit-0.17.1-zod4.6823f1c.tgz",
+    "@a2ui/markdown-it": "file:vendor/a2ui/a2ui-markdown-it-0.2.6-zod4.6823f1c.tgz",
+    "@a2ui/web_core": "file:vendor/a2ui/a2ui-web_core-0.18.0-zod4.6823f1c.tgz",
+    "@lit/context": "^1.1.6",
+    "lit": "^3.3.3",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

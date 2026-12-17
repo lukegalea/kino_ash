@@ -24,9 +24,20 @@
  * then redeclare any variable below (same `:root {}` block, later in the
  * file) to map your design system's tokens onto the surface. Colors use
  * `light-dark()` and follow the user's `prefers-color-scheme`; add the
- * `a2ui-dark` (or `a2ui-light`) class to <html> to force a scheme — the
- * upstream default stylesheet wires those classes to `color-scheme`.
+ * `a2ui-dark` (or `a2ui-light`) class to <html> to force a scheme.
  */
+
+/* The scheme, set here as well as in the upstream default stylesheet: upstream adds its own only once one of its basic
+ * components is on the page, so a surface of admin components alone would ignore the classes. */
+:where(:root) {
+  color-scheme: light dark;
+}
+:root.a2ui-light {
+  color-scheme: light;
+}
+:root.a2ui-dark {
+  color-scheme: dark;
+}
 
 :root {
   /* ---- Color tokens ------------------------------------------------ */
@@ -38,8 +49,10 @@
   --a2ui-color-on-surface: light-dark(#0f172a, #e2e8f0);
 
   /* Primary actions (submit buttons, active states). */
-  --a2ui-color-primary: light-dark(#4f46e5, #6366f1);
-  --a2ui-color-on-primary: #ffffff;
+  /* Also the ink of links and quiet buttons, so it must read on the surface as well as under its own label: in dark
+   * that takes a lighter indigo with dark ink. */
+  --a2ui-color-primary: light-dark(#4f46e5, #818cf8);
+  --a2ui-color-on-primary: light-dark(#ffffff, #0f172a);
 
   /* Secondary chrome (default buttons, active tab header). */
   --a2ui-color-secondary: light-dark(#f1f5f9, #334155);
@@ -111,6 +124,13 @@
   --a2ui-button-height-lg: 2.75rem;
   --a2ui-button-padding-sm: 0.375rem 0.75rem;
 
+  /* A button that refuses, removes or stops (an action's `tone :danger`):
+   * the face and ink of a primary one, and the words of any other, which are
+   * the face's red unless --a2ui-button-danger-text says another. Each pair
+   * is at least 5:1 in both schemes. */
+  --a2ui-button-danger-background: light-dark(#b3262d, #fca5a5);
+  --a2ui-button-danger-color: light-dark(#ffffff, #450a0a);
+
   /* Badge anatomy tokens (merged-catalog Text override, `*_badge` ids):
    * saturated fill + BLACK ink — the style has no grey tier, so a badge
    * is either filled (needs attention) or white (metadata). */
@@ -119,9 +139,32 @@
   --a2ui-badge-padding: 0.125rem 0.625rem;
   --a2ui-badge-font-size: 0.75rem;
   --a2ui-badge-font-weight: 500;
+  /* The ink on every saturated tone. The fills do not change with the scheme, so neither does this. */
+  --a2ui-badge-tone-color: #141414;
+  --a2ui-badge-booked-color: var(--a2ui-color-on-primary);
   /* Compliance pair (green clear / red blocked), black ink on both. */
   --a2ui-badge-compliant-fill: #4fd07a;
   --a2ui-badge-noncompliant-fill: #ff5c64;
+
+  /* ---- Board swimlanes (merged-catalog swimlane rows) ---------------
+   * A swimlaned board paints each swimlane row from its tone (the
+   * badge_tones vocabulary): a band background and the ink of the
+   * headings and totals on it. 200-weight tints with 900-weight ink in
+   * light, 900 bands with 100 ink in dark; every pair is at least 6.9:1
+   * (WCAG AA asks 4.5:1). Cards on the band keep their own surface. */
+  --a2ui-swimlane-padding: 0.75rem;
+  --a2ui-swimlane-neutral-background: light-dark(#e2e8f0, #334155);
+  --a2ui-swimlane-neutral-color: light-dark(#0f172a, #f1f5f9);
+  --a2ui-swimlane-info-background: light-dark(#bfdbfe, #1e3a8a);
+  --a2ui-swimlane-info-color: light-dark(#1e3a8a, #dbeafe);
+  --a2ui-swimlane-success-background: light-dark(#bbf7d0, #14532d);
+  --a2ui-swimlane-success-color: light-dark(#14532d, #dcfce7);
+  --a2ui-swimlane-warning-background: light-dark(#fde68a, #713f12);
+  --a2ui-swimlane-warning-color: light-dark(#713f12, #fef3c7);
+  --a2ui-swimlane-danger-background: light-dark(#fecaca, #7f1d1d);
+  --a2ui-swimlane-danger-color: light-dark(#7f1d1d, #fee2e2);
+  --a2ui-swimlane-accent-background: light-dark(#ddd6fe, #4c1d95);
+  --a2ui-swimlane-accent-color: light-dark(#4c1d95, #ede9fe);
 
   /* ---- Search pickers (merged-catalog combobox & chips) ------------- */
   --a2ui-combobox-max-height: 18rem;
@@ -146,9 +189,11 @@
  * inert while the admin catalog is not loaded (nothing else reads
  * `--ash-admin-*`), and a host may override any of them.
  *
- * What tokens CANNOT fix (accept consciously): the admin catalog hardcodes
- * 1px border widths and its quiet-button structure in component CSS —
- * re-enabling requires an ash_a2ui change for those, not a bridge.
+ * What this bridge leaves as it is (accept consciously): the admin catalog
+ * draws 1px button edges and its quiet buttons as words. Both have tokens
+ * (--ash-admin-button-border-width, -shadow, -press-transform, -quiet-border,
+ * -quiet-shadow, -quiet-decoration, ...; the list is at the top of
+ * ash_admin_tokens.js), which a host sets to make them match.
  * ------------------------------------------------------------------------- */
 :root {
   /* Shadows: the hard offset replaces all three soft tiers. */
@@ -173,23 +218,50 @@
   --ash-admin-surface-sunken: var(--a2ui-color-background, #d6ebfc);
   --ash-admin-surface-raised: var(--a2ui-color-surface, #ffffff);
   --ash-admin-text: var(--a2ui-color-on-surface, #141414);
-  --ash-admin-text-muted: #3a3a3a;
-  --ash-admin-text-faint: #3a3a3a;
+  --ash-admin-text-muted: light-dark(#3a3a3a, #cbd5e1);
+  --ash-admin-text-faint: light-dark(#3a3a3a, #cbd5e1);
+  --nb-text-muted: light-dark(#3a3a3a, #cbd5e1);
 
   /* Accent + interaction: the shared accent; hover tints tint, they do
    * not grey; focus is the hard black ring, not a glow. */
   --ash-admin-primary: var(--a2ui-color-primary, #3b82f6);
   --ash-admin-on-primary: var(--a2ui-color-on-primary, #141414);
+  --ash-admin-primary-hover: light-dark(#4338ca, #a5b4fc);
   --ash-admin-primary-subtle: var(--a2ui-color-background, #d6ebfc);
   --ash-admin-hover-tint: var(--a2ui-color-background, #d6ebfc);
   --ash-admin-focus: var(--a2ui-color-border, #141414);
 
-  /* Feedback: saturated fills with black ink (chart-hue convention). */
-  --ash-admin-success: #05a05a;
-  --ash-admin-success-subtle: #d3f5e3;
-  --ash-admin-warning: #b98500;
-  --ash-admin-warning-subtle: #fff3c2;
-  --ash-admin-error: #c22c33;
-  --ash-admin-error-subtle: #ffd9db;
-  --ash-admin-error-strong: #141414;
+  /* Feedback: each ink is read on its own subtle fill and on the surface, and the surface's ink is read on the subtle
+   * fill, so every pair changes with the scheme. All are at least 5:1. */
+  --ash-admin-success: light-dark(#046a3c, #6ee7b7);
+  --ash-admin-success-subtle: light-dark(#d3f5e3, #064e3b);
+  --ash-admin-warning: light-dark(#7a5600, #fcd34d);
+  --ash-admin-warning-subtle: light-dark(#fff3c2, #451a03);
+  --ash-admin-error: light-dark(#b3262d, #fca5a5);
+  --ash-admin-error-subtle: light-dark(#ffd9db, #450a0a);
+  --ash-admin-error-strong: light-dark(#141414, #fecaca);
+  --ash-admin-on-destructive: light-dark(#ffffff, #450a0a);
+  /* A red button stays red under the pointer: error-strong, its fallback, is an ink. */
+  --ash-admin-destructive-hover: light-dark(#8f1d23, #fecaca);
+}
+
+/* ---------------------------------------------------------------------------
+ * Live-diagram markers (the admin catalog's liveDiagram; see the Live
+ * Diagrams topic). One background/ink pair per tone — the row_layout
+ * badge_tones set — each at least 6.9:1 in light and dark. The admin
+ * catalog reads `--ash-admin-diagram-<tone>` first, then these.
+ * ------------------------------------------------------------------------- */
+:root {
+  --a2ui-marker-neutral-background: light-dark(#374151, #e5e7eb);
+  --a2ui-marker-neutral-color: light-dark(#ffffff, #111827);
+  --a2ui-marker-info-background: light-dark(#1e40af, #bfdbfe);
+  --a2ui-marker-info-color: light-dark(#ffffff, #172554);
+  --a2ui-marker-success-background: light-dark(#065f46, #a7f3d0);
+  --a2ui-marker-success-color: light-dark(#ffffff, #022c22);
+  --a2ui-marker-warning-background: light-dark(#7c2d12, #fed7aa);
+  --a2ui-marker-warning-color: light-dark(#ffffff, #431407);
+  --a2ui-marker-danger-background: light-dark(#991b1b, #fecaca);
+  --a2ui-marker-danger-color: light-dark(#ffffff, #450a0a);
+  --a2ui-marker-accent-background: light-dark(#5b21b6, #ddd6fe);
+  --a2ui-marker-accent-color: light-dark(#ffffff, #2e1065);
 }
