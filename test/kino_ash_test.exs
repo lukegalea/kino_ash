@@ -38,17 +38,10 @@ defmodule KinoAshTest do
     test "the resolved payload carries the seeded records" do
       messages = AshA2ui.Info.build_surface(MinimalUI, authorize?: false)
 
-      assert length(messages) == 3
-      assert [%{"version" => "v0.9.1"}, %{}, %{}] = messages
+      assert [%{"version" => "1.0", "createSurface" => create}] = messages
+      assert %{"surfaceId" => "kino_ash_minimal_standalone"} = create
 
-      [create_surface | _] = messages
-      assert %{"createSurface" => %{"surfaceId" => "kino_ash_minimal_standalone"}} =
-               create_surface
-
-      data_model = List.last(messages)
-      assert %{"updateDataModel" => %{"path" => "/", "value" => value}} = data_model
-
-      names = Enum.map(value["records"], & &1["name"])
+      names = Enum.map(create["dataModel"]["records"], & &1["name"])
       assert "Ada Lovelace" in names
       assert "Grace Hopper" in names
 

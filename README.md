@@ -14,7 +14,7 @@ KinoAsh.render(MyApp.Support.Ticket)
 This is the verified demo slice, not the full package:
 
 - **S2 bundle spike** — a standalone-HTML esbuild bundle proving
-  `@a2ui/lit` 0.11 renders a real surface in a plain iframe from
+  `@a2ui/lit` (zod 4 fork build of a2ui main) renders a real surface in a plain iframe from
   ash_a2ui's encoded messages (playwright-verified headless: controls in
   shadow DOM, zero `[object Object]`). Its boot path is exactly what the
   shipped kino asset runs.
@@ -56,7 +56,7 @@ record data, because kino assets are served unauthenticated.
 ## Interactive surfaces
 
 `live: true` starts `KinoAsh.Interactive` (`Kino.JS.Live`): the client
-forwards the vendored hook's `a2ui:action` pushes, the kino server runs
+forwards the vendored hook's `a2ui:message` pushes, the kino server runs
 them through `AshA2ui.ActionHandler.handle/3` — actor-aware, allowlist-
 enforced — and broadcasts the follow-up `updateDataModel` messages back
 as `a2ui:messages`; the same mounted surface re-renders. No asset
@@ -99,7 +99,7 @@ consumer runs.
 
 The interactive cell is verified the same way — playwright drives the
 kino inside its output iframe: the create panel opens, a filled form
-submits (`submit_form` over `a2ui:action`), the new row appears, and
+submits (`submit_form` over `a2ui:message`), the new row appears, and
 typed success feedback renders; editing a row updates it in place.
 
 ![kino_ash interactive kino: create form open](notebooks/demo-livebook-interactive-create.png)
@@ -126,6 +126,8 @@ cd assets/a2ui_surface
 npm install
 npm run build   # -> ../../lib/assets/a2ui_surface/build/{main.js,main.css}
 ```
+
+Requires Node 24. `@a2ui/web_core`, `@a2ui/lit` and `@a2ui/markdown-it` are vendored tarballs under `assets/a2ui_surface/vendor/a2ui/` (`build.sh` rebuilds them): no published `@a2ui` release runs on zod 4, and zod before 4.6.6 carries GHSA-mrhx-c7xc-m3w5. Source: `lukegalea/a2ui` branch `zod4` @ 6823f1c (upstream main 6f588cb + zod 4 port, https://github.com/a2ui-project/a2ui/pull/4884). Path back: the first npm `@a2ui` release on zod >= 4.6.6 (a2ui#2160).
 
 The output is committed; consumers never need node.
 

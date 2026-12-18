@@ -6,7 +6,7 @@ defmodule KinoAsh.Interactive do
   `KinoAsh.Surface` (static) renders an encoded surface and stops there —
   its client records hook pushes for debugging only. This kino closes the
   loop with pure Elixir: the client forwards the vendored hook's
-  `a2ui:action` envelope over `ctx.pushEvent`, the server runs it through
+  `a2ui:message` envelope over `ctx.pushEvent`, the server runs it through
   `AshA2ui.ActionHandler.handle/3` (the exact handler Phoenix apps wire to
   the same event), and the follow-up `updateDataModel` messages broadcast
   back to every connected client as `a2ui:messages` — the same vendored
@@ -99,7 +99,7 @@ defmodule KinoAsh.Interactive do
   end
 
   @impl true
-  def handle_event("a2ui:action", action_message, ctx) do
+  def handle_event("a2ui:message", action_message, ctx) do
     ctx.assigns.resource
     |> handle_action(action_message, ctx.assigns.ash_opts)
     |> broadcast_followups(ctx)

@@ -2,7 +2,7 @@
  * KinoAsh.Surface client entrypoint — `init(ctx, data)`.
  *
  * Proven shape (S2 spike, GO verdict): this is the spike's boot path moved
- * into a Kino.JS asset. The bundle imports `@a2ui/lit/v0_9` (registers
+ * into a Kino.JS asset. The bundle imports `@a2ui/lit` (registers
  * `<a2ui-surface>`), hands the renderer classes to the vendored,
  * dependency-free ash_a2ui hook via `configureAshA2ui`, then drives the
  * hook's mounted()/handleEvent contract with a LiveView-shaped host object
@@ -15,8 +15,11 @@
  * surface from `a2ui:messages` broadcasts.
  */
 
-import {MessageProcessor} from "@a2ui/web_core/v0_9";
-import {basicCatalog} from "@a2ui/lit/v0_9";
+import "@a2ui/lit";
+import {Catalog, MessageProcessor} from "@a2ui/web_core";
+import {basicCatalog, Context} from "@a2ui/web_core/catalogs/basic/v1";
+import {renderMarkdown} from "@a2ui/markdown-it";
+import {ContextProvider} from "@lit/context";
 import "./vendor/ash_a2ui_theme.css";
 import "./card.css";
 import {AshA2ui, configureAshA2ui} from "./vendor/ash_a2ui_hook.js";
@@ -120,7 +123,12 @@ export async function init(ctx, data) {
   card.appendChild(host);
   ctx.root.appendChild(card);
 
-  configureAshA2ui({MessageProcessor, catalogs: [basicCatalog]});
+  configureAshA2ui({
+    MessageProcessor,
+    Catalog,
+    catalogs: [basicCatalog],
+    markdown: {ContextProvider, context: Context.markdown, render: renderMarkdown},
+  });
 
   const hook = new HookHost(
     host,

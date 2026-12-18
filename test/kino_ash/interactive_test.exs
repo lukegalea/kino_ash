@@ -15,13 +15,22 @@ defmodule KinoAsh.InteractiveTest do
 
   setup :configure_livebook_bridge
 
-  @action_envelope %{
-    "version" => "v0.9.1",
-    "action" => %{
-      "name" => "submit_form",
-      "context" => %{"values" => %{"name" => "Linus Torvalds"}}
+  defp envelope(name, context) do
+    %{
+      "version" => "1.0",
+      "callAgentFunction" => %{
+        "surfaceId" => "kino_ash_minimal",
+        "functionCallId" => "call-1",
+        "callFunction" => %{
+          "@call" => "ashAction",
+          "catalogId" => AshA2ui.Encoder.ash_catalog_id(),
+          "args" => %{"name" => name, "sourceComponentId" => "submit", "context" => context}
+        }
+      }
     }
-  }
+  end
+
+  defp action_envelope, do: envelope("submit_form", %{"values" => %{"name" => "Linus Torvalds"}})
 
   describe "new/2" do
     test "starts a live kino" do
@@ -34,8 +43,7 @@ defmodule KinoAsh.InteractiveTest do
       kino = KinoAsh.Interactive.new(Minimal)
 
       assert %{interactive: true, messages: messages} = Kino.Test.connect(kino)
-      assert [%{"version" => "v0.9.1"}, _, _] = messages
-      assert %{"createSurface" => %{}} = hd(messages)
+      assert [%{"version" => "1.0", "createSurface" => %{}}] = messages
     end
 
     test "export defaults to a digest under the live info string, flagged interactive" do
@@ -44,7 +52,7 @@ defmodule KinoAsh.InteractiveTest do
 
       assert {"a2ui_surface_live", digest} = Kino.Test.export(kino)
       assert digest["interactive"] == true
-      assert digest["messages"] == ["createSurface", "updateComponents", "updateDataModel"]
+      assert digest["messages"] == ["createSurface"]
     end
 
     test "export: false disables the digest" do
@@ -59,14 +67,14 @@ defmodule KinoAsh.InteractiveTest do
       %{ref: ref} = kino
       Kino.Test.connect(kino)
 
-      Kino.Test.push_event(kino, "a2ui:action", @action_envelope)
+      Kino.Test.push_event(kino, "a2ui:message", action_envelope())
 
       assert_receive {:runtime_broadcast, "js_live", ^ref,
                       {:event, "a2ui:messages", followups, _meta}},
                      500
 
       assert is_list(followups) and followups != []
-      assert Enum.all?(followups, &Map.has_key?(&1, "updateDataModel"))
+      assert Enum.any?(followups, &Map.has_key?(&1, "agentFunctionResponse"))
 
       # The /records refresh comes from the kino server's own re-read (the
       # private ETS table is per-process, so it is the honest view).
@@ -84,9 +92,7 @@ defmodule KinoAsh.InteractiveTest do
       %{ref: ref} = kino
       Kino.Test.connect(kino)
 
-      Kino.Test.push_event(kino, "a2ui:action", %{
-        "action" => %{"name" => "delete_everything", "context" => %{}}
-      })
+      Kino.Test.push_event(kino, "a2ui:message", envelope("delete_everything", %{}))
 
       assert_receive {:runtime_broadcast, "js_live", ^ref,
                       {:event, "a2ui:messages", followups, _meta}},
@@ -98,7 +104,8 @@ defmodule KinoAsh.InteractiveTest do
                    "path" => "/ui/feedback",
                    "value" => %{"kind" => "error", "message" => message}
                  }
-               }
+               },
+               %{"agentFunctionResponse" => %{"functionCallId" => "call-1", "error" => %{}}}
              ] = followups
 
       assert message =~ "Unknown action"
@@ -117,7 +124,7 @@ defmodule KinoAsh.InteractiveTest do
 
     test "handle_action runs the resource's action with the given opts" do
       assert {:ok, followups} =
-               KinoAsh.Interactive.handle_action(Minimal, @action_envelope, authorize?: false)
+               KinoAsh.Interactive.handle_action(Minimal, action_envelope(), authorize?: false)
 
       assert Enum.any?(followups, fn
                %{
@@ -141,7 +148,7 @@ defmodule KinoAsh.InteractiveTest do
       kino = KinoAsh.Interactive.new(Guarded)
       Kino.Test.connect(kino)
 
-      Kino.Test.push_event(kino, "a2ui:action", @action_envelope)
+      Kino.Test.push_event(kino, "a2ui:message", action_envelope())
 
       assert_receive {:runtime_broadcast, "js_live", _ref,
                       {:event, "a2ui:messages", followups, _meta}},
@@ -158,7 +165,7 @@ defmodule KinoAsh.InteractiveTest do
 
     test "authorize?: true enforces policies and reports forbidden via /ui/feedback" do
       assert {:error, messages} =
-               KinoAsh.Interactive.handle_action(Guarded, @action_envelope, authorize?: true)
+               KinoAsh.Interactive.handle_action(Guarded, action_envelope(), authorize?: true)
 
       assert Enum.any?(messages, fn
                %{
@@ -177,7 +184,7 @@ defmodule KinoAsh.InteractiveTest do
       actor = %{id: "actor-1"}
 
       assert {:ok, followups} =
-               KinoAsh.Interactive.handle_action(Guarded, @action_envelope,
+               KinoAsh.Interactive.handle_action(Guarded, action_envelope(),
                  authorize?: true,
                  actor: actor
                )

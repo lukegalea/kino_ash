@@ -1,11 +1,20 @@
 /* vendor/ash_a2ui_theme.css */
+:where(:root) {
+  color-scheme: light dark;
+}
+:root.a2ui-light {
+  color-scheme: light;
+}
+:root.a2ui-dark {
+  color-scheme: dark;
+}
 :root {
   --a2ui-color-background: light-dark(#f8fafc, #0f172a);
   --a2ui-color-on-background: light-dark(#0f172a, #e2e8f0);
   --a2ui-color-surface: light-dark(#ffffff, #1e293b);
   --a2ui-color-on-surface: light-dark(#0f172a, #e2e8f0);
-  --a2ui-color-primary: light-dark(#4f46e5, #6366f1);
-  --a2ui-color-on-primary: #ffffff;
+  --a2ui-color-primary: light-dark(#4f46e5, #818cf8);
+  --a2ui-color-on-primary: light-dark(#ffffff, #0f172a);
   --a2ui-color-secondary: light-dark(#f1f5f9, #334155);
   --a2ui-color-on-secondary: light-dark(#0f172a, #e2e8f0);
   --a2ui-color-input: light-dark(#ffffff, #1e293b);
@@ -42,13 +51,30 @@
   --a2ui-button-height: 2.5rem;
   --a2ui-button-height-lg: 2.75rem;
   --a2ui-button-padding-sm: 0.375rem 0.75rem;
+  --a2ui-button-danger-background: light-dark(#b3262d, #fca5a5);
+  --a2ui-button-danger-color: light-dark(#ffffff, #450a0a);
   --a2ui-badge-border: 2px solid var(--a2ui-color-border);
   --a2ui-badge-border-radius: 5px;
   --a2ui-badge-padding: 0.125rem 0.625rem;
   --a2ui-badge-font-size: 0.75rem;
   --a2ui-badge-font-weight: 500;
+  --a2ui-badge-tone-color: #141414;
+  --a2ui-badge-booked-color: var(--a2ui-color-on-primary);
   --a2ui-badge-compliant-fill: #4fd07a;
   --a2ui-badge-noncompliant-fill: #ff5c64;
+  --a2ui-swimlane-padding: 0.75rem;
+  --a2ui-swimlane-neutral-background: light-dark(#e2e8f0, #334155);
+  --a2ui-swimlane-neutral-color: light-dark(#0f172a, #f1f5f9);
+  --a2ui-swimlane-info-background: light-dark(#bfdbfe, #1e3a8a);
+  --a2ui-swimlane-info-color: light-dark(#1e3a8a, #dbeafe);
+  --a2ui-swimlane-success-background: light-dark(#bbf7d0, #14532d);
+  --a2ui-swimlane-success-color: light-dark(#14532d, #dcfce7);
+  --a2ui-swimlane-warning-background: light-dark(#fde68a, #713f12);
+  --a2ui-swimlane-warning-color: light-dark(#713f12, #fef3c7);
+  --a2ui-swimlane-danger-background: light-dark(#fecaca, #7f1d1d);
+  --a2ui-swimlane-danger-color: light-dark(#7f1d1d, #fee2e2);
+  --a2ui-swimlane-accent-background: light-dark(#ddd6fe, #4c1d95);
+  --a2ui-swimlane-accent-color: light-dark(#4c1d95, #ede9fe);
   --a2ui-combobox-max-height: 18rem;
   --a2ui-combobox-z-index: 30;
   --a2ui-chip-border-radius: 999px;
@@ -67,20 +93,38 @@
   --ash-admin-surface-sunken: var(--a2ui-color-background, #d6ebfc);
   --ash-admin-surface-raised: var(--a2ui-color-surface, #ffffff);
   --ash-admin-text: var(--a2ui-color-on-surface, #141414);
-  --ash-admin-text-muted: #3a3a3a;
-  --ash-admin-text-faint: #3a3a3a;
+  --ash-admin-text-muted: light-dark(#3a3a3a, #cbd5e1);
+  --ash-admin-text-faint: light-dark(#3a3a3a, #cbd5e1);
+  --nb-text-muted: light-dark(#3a3a3a, #cbd5e1);
   --ash-admin-primary: var(--a2ui-color-primary, #3b82f6);
   --ash-admin-on-primary: var(--a2ui-color-on-primary, #141414);
+  --ash-admin-primary-hover: light-dark(#4338ca, #a5b4fc);
   --ash-admin-primary-subtle: var(--a2ui-color-background, #d6ebfc);
   --ash-admin-hover-tint: var(--a2ui-color-background, #d6ebfc);
   --ash-admin-focus: var(--a2ui-color-border, #141414);
-  --ash-admin-success: #05a05a;
-  --ash-admin-success-subtle: #d3f5e3;
-  --ash-admin-warning: #b98500;
-  --ash-admin-warning-subtle: #fff3c2;
-  --ash-admin-error: #c22c33;
-  --ash-admin-error-subtle: #ffd9db;
-  --ash-admin-error-strong: #141414;
+  --ash-admin-success: light-dark(#046a3c, #6ee7b7);
+  --ash-admin-success-subtle: light-dark(#d3f5e3, #064e3b);
+  --ash-admin-warning: light-dark(#7a5600, #fcd34d);
+  --ash-admin-warning-subtle: light-dark(#fff3c2, #451a03);
+  --ash-admin-error: light-dark(#b3262d, #fca5a5);
+  --ash-admin-error-subtle: light-dark(#ffd9db, #450a0a);
+  --ash-admin-error-strong: light-dark(#141414, #fecaca);
+  --ash-admin-on-destructive: light-dark(#ffffff, #450a0a);
+  --ash-admin-destructive-hover: light-dark(#8f1d23, #fecaca);
+}
+:root {
+  --a2ui-marker-neutral-background: light-dark(#374151, #e5e7eb);
+  --a2ui-marker-neutral-color: light-dark(#ffffff, #111827);
+  --a2ui-marker-info-background: light-dark(#1e40af, #bfdbfe);
+  --a2ui-marker-info-color: light-dark(#ffffff, #172554);
+  --a2ui-marker-success-background: light-dark(#065f46, #a7f3d0);
+  --a2ui-marker-success-color: light-dark(#ffffff, #022c22);
+  --a2ui-marker-warning-background: light-dark(#7c2d12, #fed7aa);
+  --a2ui-marker-warning-color: light-dark(#ffffff, #431407);
+  --a2ui-marker-danger-background: light-dark(#991b1b, #fecaca);
+  --a2ui-marker-danger-color: light-dark(#ffffff, #450a0a);
+  --a2ui-marker-accent-background: light-dark(#5b21b6, #ddd6fe);
+  --a2ui-marker-accent-color: light-dark(#ffffff, #2e1065);
 }
 
 /* card.css */
