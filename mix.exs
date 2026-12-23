@@ -2,7 +2,7 @@ defmodule KinoAsh.MixProject do
   use Mix.Project
 
   @version "0.1.0"
-  @description "Kino/Livebook widgets rendering Ash surfaces with the A2UI web components"
+  @description "Show an Ash resource as a table and forms in a Livebook cell, read-only or writing through your Ash actions. It draws the A2UI surface that ash_a2ui describes."
 
   def project do
     [
@@ -33,8 +33,7 @@ defmodule KinoAsh.MixProject do
       # Surfaces resolve directly through ash_a2ui's encoder. Pinned to the
       # exact tree the bundle was vendored and verified against — bump
       # deliberately, re-vendoring assets/vendor when you do.
-      {:ash_a2ui,
-       github: "lukegalea/ash_a2ui", ref: "a170201d91503226b551d418c75b3383a76a6a46"},
+      {:ash_a2ui, github: "lukegalea/ash_a2ui", ref: "a170201d91503226b551d418c75b3383a76a6a46"},
       # The policy-guarded test fixture verifies its policies at compile
       # time, which needs a SAT solver; pure-Elixir, test-only.
       {:simple_sat, "~> 0.1", only: :test}

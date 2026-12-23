@@ -1,0 +1,64 @@
+{
+  "status": {
+    "stage": "early",
+    "note": "0.x and git only. A small package, proven by its Elixir tests."
+  },
+  "spectrum": {
+    "rung": "substrate",
+    "note": "It displays a declared surface and passes actions to Ash. It decides nothing."
+  },
+  "links": {
+    "domain_map": "https://github.com/lukegalea/ash_enterprise/blob/main/docs/DOMAIN-MAP.md",
+    "spectrum": "https://github.com/lukegalea/ash_enterprise/blob/main/docs/manifesto/08-models-observe-declarations-decide.md#the-spectrum"
+  },
+  "works_with": [
+    {
+      "package": "ash_a2ui",
+      "enables": "A resource's a2ui section shown in a notebook, with actions handled by the same handler a Phoenix app uses.",
+      "evidence": "lib/kino_ash/interactive.ex"
+    },
+    {
+      "package": "kino",
+      "enables": "The surface as a Livebook output, static or live.",
+      "evidence": "lib/kino_ash/surface.ex"
+    }
+  ],
+  "surfaces": [
+    {
+      "name": "`KinoAsh.render/2`",
+      "kind": "function: a resource or UI module to a kino",
+      "evidence": "lib/kino_ash.ex"
+    },
+    {
+      "name": "`KinoAsh.Surface`",
+      "kind": "static kino, from encoded messages",
+      "evidence": "lib/kino_ash/surface.ex"
+    },
+    {
+      "name": "`KinoAsh.Interactive`",
+      "kind": "live kino that runs actions",
+      "evidence": "lib/kino_ash/interactive.ex"
+    }
+  ],
+  "figures": [
+    {
+      "path": "notebooks/demo-livebook.png",
+      "alt": "A Livebook cell running KinoAsh.render shows a card titled Minimal with a Create button and three named rows, each with View and Edit buttons"
+    },
+    {
+      "path": "notebooks/demo-livebook-interactive-create.png",
+      "alt": "The interactive cell with its create form open above the table, the name field filled in"
+    },
+    {
+      "path": "notebooks/demo-livebook-interactive.png",
+      "alt": "The interactive cell after writing: the message Updated successfully above a table of four rows"
+    }
+  ],
+  "example": "test/kino_ash/interactive_test.exs",
+  "limits": [
+    "An interactive kino does not authorise by default. Pass `authorize?: true` and an `actor:`.",
+    "The actor and tenant are fixed when the cell runs. Everyone viewing the notebook acts as that actor.",
+    "No test drives a browser. CI runs the Elixir tests, and the screenshots are not regenerated.",
+    "The `ash_a2ui` version is pinned by the package, and moves only when the bundle is rebuilt and re-vendored."
+  ]
+}

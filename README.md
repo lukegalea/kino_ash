@@ -1,150 +1,180 @@
 # kino_ash
 
-Kino/Livebook widgets for the Ash ecosystem: render a real
-[A2UI](https://a2ui.org) surface — table, forms, empty states — from an Ash
-resource, using the `@a2ui/lit` web components and the same encoder
-`ash_a2ui` uses in Phoenix LiveView apps.
+<!-- package-card:overview:start -->
+
+Show an Ash resource as a table and forms in a Livebook cell, read-only or writing through your Ash actions. It draws the A2UI surface that ash_a2ui describes.
+
+- **Status:** early. 0.x and git only. A small package, proven by its Elixir tests.
+- **On the [spectrum](https://github.com/lukegalea/ash_enterprise/blob/main/docs/manifesto/08-models-observe-declarations-decide.md#the-spectrum):** underneath it: every rung uses this. It displays a declared surface and passes actions to Ash. It decides nothing.
+- **Where it fits:** [the domain map](https://github.com/lukegalea/ash_enterprise/blob/main/docs/DOMAIN-MAP.md).
+
+<!-- package-card:overview:end -->
+
+## The idea in thirty seconds
+
+Give a resource an `a2ui` section, then render it in a notebook cell. This is the resource from
+[`notebooks/demo.livemd`](notebooks/demo.livemd):
 
 ```elixir
-KinoAsh.render(MyApp.Support.Ticket)
+defmodule Demo.Minimal do
+  use Ash.Resource,
+    domain: Demo.Domain,
+    data_layer: Ash.DataLayer.Ets,
+    extensions: [AshA2ui]
+
+  ets do
+    # Shared, because interactive actions run in the kino's own process.
+    private? false
+  end
+
+  attributes do
+    uuid_primary_key :id
+    attribute :name, :string, public?: true
+  end
+
+  actions do
+    defaults [:read, :destroy, create: :*, update: :*]
+  end
+
+  a2ui do
+    component :table do
+      fields [:name]
+    end
+
+    component :form do
+      fields [:name]
+      create_action :create
+    end
+  end
+end
 ```
 
-## Status: demo slice (S2 + I1 + I2)
+```elixir
+# A read-only surface
+KinoAsh.render(Demo.Minimal)
 
-This is the verified demo slice, not the full package:
+# Interactive: Create and Edit run the resource's actions
+KinoAsh.render(Demo.Minimal, live: true)
+```
 
-- **S2 bundle spike** — a standalone-HTML esbuild bundle proving
-  `@a2ui/lit` (zod 4 fork build of a2ui main) renders a real surface in a plain iframe from
-  ash_a2ui's encoded messages (playwright-verified headless: controls in
-  shadow DOM, zero `[object Object]`). Its boot path is exactly what the
-  shipped kino asset runs.
-- **I1 package skeleton** — the static `KinoAsh.Surface` kino plus the
-  `KinoAsh.render/2` convenience, with the esbuild output committed under
-  `lib/assets/a2ui_surface/build/` (kino convention).
-- **I2 interactive tier** — `KinoAsh.Interactive`, a `Kino.JS.Live` kino:
-  surface actions round-trip through `AshA2ui.ActionHandler` and the same
-  mounted surface re-renders. Create and Edit genuinely write through Ash
-  inside the notebook.
+The notebook also shows the domain module, the seed records and the Ash setting a notebook has to set itself.
 
-## API
+## Options
 
 ```elixir
-# Ash-aware: resolves the surface via AshA2ui.Info.build_surface/2
-KinoAsh.render(MyApp.Support.Ticket, actor: actor)
+# A resource, or a module that uses AshA2ui.Standalone
+KinoAsh.render(MyApp.UI.TicketUI, actor: actor)
 
-# Standalone UI module (AshA2ui.Standalone)
-KinoAsh.render(MyApp.UI.TicketUI)
-
-# Interactive: actions run server-side and the surface re-renders
-KinoAsh.render(MyApp.Support.Ticket, live: true, actor: current_user)
-
-# Lower level: pre-encoded messages — the same server->client payload the
-# ash_a2ui JS hook consumes (string or atom keys; at least one createSurface)
+# Messages you have already encoded, or a builder the notebook supplies
 KinoAsh.Surface.new(messages)
-
-# ... or a builder MFA the notebook supplies
 KinoAsh.Surface.new({MyApp.UI, :build_surface, [actor: actor]})
-
-# export: false skips the .livemd spec digest on save
-KinoAsh.render(MyApp.Support.Ticket, export: false)
 ```
 
-`export: true` (the default) persists a **spec digest** — surface id,
-catalog id, protocol version, component count, message kinds — never
-record data, because kino assets are served unauthenticated.
+**Authorisation differs between the two kinds.** A read-only render passes its options to
+`AshA2ui.Info.build_surface/2`, which authorises the read by default. An interactive kino (`live: true`)
+defaults `authorize?` to **false**, for the first read and for every action. Pass `authorize?: true` with an
+`actor:` to enforce your policies.
 
-## Interactive surfaces
+The server rejects an action the surface does not offer, whatever the browser sends. Rows get View and Edit buttons
+only when the surface also declares a form.
 
-`live: true` starts `KinoAsh.Interactive` (`Kino.JS.Live`): the client
-forwards the vendored hook's `a2ui:message` pushes, the kino server runs
-them through `AshA2ui.ActionHandler.handle/3` — actor-aware, allowlist-
-enforced — and broadcasts the follow-up `updateDataModel` messages back
-as `a2ui:messages`; the same mounted surface re-renders. No asset
-changes beyond a backwards-compatible live branch in the boot: the
-static kino is untouched, and the vendored hook is shared.
+`export: true`, the default, saves a digest of the surface in the `.livemd` file: surface id, catalog id,
+protocol version, component count and message kinds. It holds no record data. `export: false` saves nothing.
 
-**The actor contract** — the one place the static kino's host-agnostic
-contract gains a server-side opinion: `:actor` and `:tenant` drive the
-initial read and every dispatched action, and `:authorize?` defaults to
-**false** (notebooks are a developer context). Pass `authorize?: true`
-with an `actor:` to enforce policies on the read and on every action —
-the server is the authority regardless of what the client renders:
-non-allowlisted or policy-blocked actions are rejected with a
-`/ui/feedback` error before touching Ash.
+## Installation
 
-Exported interactive kinos persist their digest under the distinct
-`a2ui_surface_live` info string with `"interactive" => true`, so a saved
-notebook distinguishes action-carrying outputs from read-only ones.
+Not yet on Hex. In a notebook:
 
-## Verified in a real Livebook
+```elixir
+Mix.install([
+  {:kino_ash, github: "lukegalea/kino_ash"}
+])
+```
 
-`notebooks/demo.livemd` is executed headlessly in a real Livebook
-(docker, playwright-driven) on every slice: all six cells evaluate, and
-the render cell's output is a hydrated A2UI surface — the
-`data-a2ui-hydrated` marker set (pierce the shadow DOM to see it), the
-seeded records visible as rows with View/Edit controls plus the create
-affordance, no `[object Object]` anywhere, zero console errors. The demo
-surface declares a table *and* a form component: since the ash_a2ui
-interaction-model change, row View/Edit affordances are emitted only
-when a form target exists, so a table-only surface would render rows
-without controls.
+In a `mix.exs` the entry is the same, `{:kino_ash, github: "lukegalea/kino_ash"}`.
 
-![kino_ash demo rendering in Livebook](notebooks/demo-livebook.png)
+- `kino_ash` pins `ash_a2ui` to one commit, the one its committed browser bundle was built against. A project
+  that also depends on `ash_a2ui` has to add `override: true` to its own entry. It then runs a different
+  `ash_a2ui` from the bundle, which nobody has checked.
+- The pinned `ash_a2ui` declares Elixir `~> 1.20`. This package's own `mix.exs` says `~> 1.15` and its CI runs
+  Elixir 1.18 with OTP 27.
+- No database is needed. A resource that has policies needs a SAT solver such as `simple_sat`.
+- Node is not needed: the JavaScript bundle is committed.
 
-Two notebook-vs-package notes the real run surfaced (both fixed in the
-demo): notebooks have no `config/config.exs`, so the demo sets Ash's
-`default_string_length_count` itself before defining the resource; and
-the demo depends on `kino_ash` from GitHub, matching what a public
-consumer runs.
+## Works with
 
-The interactive cell is verified the same way — playwright drives the
-kino inside its output iframe: the create panel opens, a filled form
-submits (`submit_form` over `a2ui:message`), the new row appears, and
-typed success feedback renders; editing a row updates it in place.
+<!-- package-card:works-with:start -->
 
-![kino_ash interactive kino: create form open](notebooks/demo-livebook-interactive-create.png)
+| With | You get | How it arrives | Where they join |
+|---|---|---|---|
+| `ash_a2ui` | A resource's a2ui section shown in a notebook, with actions handled by the same handler a Phoenix app uses. | required dependency | [code](lib/kino_ash/interactive.ex) |
+| `kino` | The surface as a Livebook output, static or live. | required dependency | [code](lib/kino_ash/surface.ex) |
 
-![kino_ash interactive kino: created and edited rows with success feedback](notebooks/demo-livebook-interactive.png)
+<!-- package-card:works-with:end -->
 
-The real run also pinned a demo-resource rule: the fixture's ETS table
-must be shared (`private? false`), because actions execute in the kino's
-server process — a private table would hide seed rows from action
-refreshes and kino writes from other cells.
+## What it adds
 
-## Dependencies
+<!-- package-card:surfaces:start -->
 
-`ash_a2ui` comes in as a git dependency pinned to the exact tree the
-vendored hook and committed bundle were verified against. Bump the ref
-deliberately — and re-vendor `assets/a2ui_surface/vendor/` from
-ash_a2ui's `priv/js` when you do, so the server encoder and client hook
-stay a matched pair.
+| Surface | Kind |
+|---|---|
+| [`KinoAsh.render/2`](lib/kino_ash.ex) | function: a resource or UI module to a kino |
+| [`KinoAsh.Surface`](lib/kino_ash/surface.ex) | static kino, from encoded messages |
+| [`KinoAsh.Interactive`](lib/kino_ash/interactive.ex) | live kino that runs actions |
 
-## Rebuilding the JS bundle
+<!-- package-card:surfaces:end -->
+
+## See it working
+
+<!-- package-card:journeys:start -->
+
+![A Livebook cell running KinoAsh.render shows a card titled Minimal with a Create button and three named rows, each with View and Edit buttons](notebooks/demo-livebook.png)
+
+![The interactive cell with its create form open above the table, the name field filled in](notebooks/demo-livebook-interactive-create.png)
+
+![The interactive cell after writing: the message Updated successfully above a table of four rows](notebooks/demo-livebook-interactive.png)
+
+A worked example that CI runs: [`test/kino_ash/interactive_test.exs`](test/kino_ash/interactive_test.exs).
+
+<!-- package-card:journeys:end -->
+
+## What it does not do
+
+<!-- package-card:limits:start -->
+
+- An interactive kino does not authorise by default. Pass `authorize?: true` and an `actor:`.
+- The actor and tenant are fixed when the cell runs. Everyone viewing the notebook acts as that actor.
+- No test drives a browser. CI runs the Elixir tests, and the screenshots are not regenerated.
+- The `ash_a2ui` version is pinned by the package, and moves only when the bundle is rebuilt and re-vendored.
+
+<!-- package-card:limits:end -->
+
+## Guides
+
+- [Demo notebook](notebooks/demo.livemd): define a resource, seed it, render it read-only and interactive.
+- [ash_a2ui](https://github.com/lukegalea/ash_a2ui): the `a2ui` section and what a surface can hold.
+
+## Development
+
+```sh
+mix deps.get
+mix test
+```
+
+To rebuild the JavaScript bundle (Node 24 or later):
 
 ```sh
 cd assets/a2ui_surface
 npm install
-npm run build   # -> ../../lib/assets/a2ui_surface/build/{main.js,main.css}
+npm run build   # writes lib/assets/a2ui_surface/build/
 ```
 
-Requires Node 24. `@a2ui/web_core`, `@a2ui/lit` and `@a2ui/markdown-it` are vendored tarballs under `assets/a2ui_surface/vendor/a2ui/` (`build.sh` rebuilds them): no published `@a2ui` release runs on zod 4, and zod before 4.6.6 carries GHSA-mrhx-c7xc-m3w5. Source: `lukegalea/a2ui` branch `zod4` @ 6823f1c (upstream main 6f588cb + zod 4 port, https://github.com/a2ui-project/a2ui/pull/4884). Path back: the first npm `@a2ui` release on zod >= 4.6.6 (a2ui#2160).
+The `@a2ui` packages are vendored tarballs under `assets/a2ui_surface/vendor/a2ui/`, built by `build.sh` from the
+`zod4` branch of [lukegalea/a2ui](https://github.com/lukegalea/a2ui), a fork that runs on zod 4
+([upstream pull request](https://github.com/a2ui-project/a2ui/pull/4884)). The script's header gives the commit,
+the reason and the way back to npm releases. When you change the `ash_a2ui` pin, copy its `priv/js` files into
+`assets/a2ui_surface/vendor/` again, so that the server and the browser stay a matched pair.
 
-The output is committed; consumers never need node.
+## Licence
 
-## Headless verification
-
-```sh
-docker run --rm --network host -u $(id -u):$(id -g) -e HOME=/tmp \
-  -e MIX_HOME=/m -v mixhome:/m -v hexcache:/tmp/.cache \
-  -v ~/ast-forks/kino_ash:/w \
-  -w /w elixir:1.18.4-otp-27 \
-  bash -c 'set -o pipefail; MIX_ENV=test mix deps.get && MIX_ENV=test mix test'
-```
-
-`test/kino_ash_test.exs` exercises the full render path (resource ->
-encoder -> kino struct -> digest) with a minimal ETS-backed fixture
-resource; `test/kino_ash/surface_test.exs` pins the message-feeding
-contract and export behavior; `test/kino_ash/interactive_test.exs` pins
-the live contract with `Kino.Test` (client event push -> ActionHandler ->
-`a2ui:messages` broadcast, connect payload, `a2ui_surface_live` export
-flag, and the `authorize?` default against a policy-guarded fixture).
+MIT. See [LICENSE](LICENSE).
