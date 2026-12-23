@@ -75,6 +75,9 @@ KinoAsh.Surface.new({MyApp.UI, :build_surface, [actor: actor]})
 defaults `authorize?` to **false**, for the first read and for every action. Pass `authorize?: true` with an
 `actor:` to enforce your policies.
 
+The server rejects an action the surface does not offer, whatever the browser sends. Rows get View and Edit buttons
+only when the surface also declares a form.
+
 `export: true`, the default, saves a digest of the surface in the `.livemd` file: surface id, catalog id,
 protocol version, component count and message kinds. It holds no record data. `export: false` saves nothing.
 
