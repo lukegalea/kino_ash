@@ -2,7 +2,7 @@ defmodule KinoAsh.MixProject do
   use Mix.Project
 
   @version "0.1.0"
-  @description "Kino/Livebook widgets rendering Ash surfaces with the A2UI web components"
+  @description "Show an Ash resource as a table and forms in a Livebook cell, read-only or writing through your Ash actions. It draws the A2UI surface that ash_a2ui describes."
 
   def project do
     [
